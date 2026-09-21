@@ -556,7 +556,12 @@ def _sort_image_types(imagelist, poster_path=None, still_path=None):
     :param still_path: optional default still path from TMDB episode endpoint
     :return: imagelist
     """
-    for image_type, images in imagelist.items():
+    for image_type, images in list(imagelist.items()):
+        # TMDB images responses may include metadata such as an integer id.
+        # Remove it so downstream artwork processing only receives image lists.
+        if not isinstance(images, list):
+            del imagelist[image_type]
+            continue
         imagelist[image_type] = _image_sort(images, image_type)
     # Ensure TMDB's default poster (selected by language) is first
     if poster_path and 'posters' in imagelist:

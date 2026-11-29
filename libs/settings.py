@@ -29,6 +29,8 @@ TMDB_CLOWNCAR = 'af3a53eb387d57fc935e9128468b1899'
 FANARTTV_CLOWNCAR = 'b018086af0e1478479adfc55634db97d'
 TRAKT_CLOWNCAR = '90901c6be3b2de5a4fa0edf9ab5c75e9a5a0fef2b4ee7373d8b63dcf61f95697'
 MAXIMAGES = 200
+WSRV_PREFIX = 'https://wsrv.nl/?url='
+IMAGECDN_PREFIX = 'https://imagecdn.app/v2/image/'
 FANARTTV_MAPPING = {'showbackground': 'backdrops',
                     'tvposter': 'posters',
                     'tvbanner': 'banner',
@@ -75,34 +77,40 @@ def loadBaseUrls():
             addon.setSetting('previewUrl', preview_root_url)
             addon.setSetting('lastUpdated', str(
                 _get_date_numeric(datetime.now())))
-    
-    # Try to get proxy from source settings
-    proxy = None
-    try:
-        source_params = dict(urllib.parse.parse_qsl(sys.argv[2]))
-        source_settings = json.loads(source_params.get('pathSettings', '{}'))
-        proxy = source_settings.get('image_proxy_prefix')
-    except:
-        pass
+    return image_root_url, preview_root_url
 
-    if not proxy:
-        proxy = addon.getSetting('image_proxy_prefix')
 
-    if not proxy:
-        proxy = 'https://wsrv.nl/?url='
-        
-    return proxy + image_root_url, proxy + preview_root_url
+def _get_path_settings():
+    if len(sys.argv) < 3:
+        return {}
+    source_params = dict(urllib.parse.parse_qsl(sys.argv[2]))
+    return json.loads(source_params.get('pathSettings', '{}'))
+
+
+def get_image_proxy_prefix():
+    addon = Addon(id='metadata.tvshows.tmdb.cn.optimization')
+    source_settings = _get_path_settings()
+    provider = source_settings.get('image_proxy_provider')
+    if provider is None and 'image_proxy_prefix' not in source_settings:
+        provider = addon.getSettingString('image_proxy_provider')
+    if provider == 'wsrv':
+        return WSRV_PREFIX
+    if provider == 'imagecdn':
+        return IMAGECDN_PREFIX
+    return (source_settings.get('image_proxy_prefix') or
+            addon.getSettingString('image_proxy_prefix') or WSRV_PREFIX)
+
+
+def proxy_image_url(image_url, prefix):
+    if prefix == IMAGECDN_PREFIX:
+        image_url = urllib.parse.quote(image_url, safe='')
+    return prefix + image_url
 
 
 def getSourceSettings():
     addon = Addon()
     settings = {}
-    logger.debug('Got settings of: {}'.format(sys.argv[2]))
-    try:
-        source_params = dict(urllib.parse.parse_qsl(sys.argv[2]))
-    except IndexError:
-        source_params = {}
-    source_settings = json.loads(source_params.get('pathSettings', '{}'))
+    source_settings = _get_path_settings()
     settings["KEEPTITLE"] = source_settings.get(
         'keeporiginaltitle', addon.getSettingBool('keeporiginaltitle'))
     settings["CATLANDSCAPE"] = source_settings.get('cat_landscape', True)
@@ -149,7 +157,6 @@ def getSourceSettings():
         
     # API & Proxy Settings
     settings["TMDB_API_BASE_URL"] = source_settings.get('tmdb_api_base_url', addon.getSetting('tmdb_api_base_url'))
-    settings["IMAGE_PROXY_PREFIX"] = source_settings.get('image_proxy_prefix', addon.getSetting('image_proxy_prefix'))
     settings["FANART_BASE_URL"] = source_settings.get('fanart_base_url', addon.getSetting('fanart_base_url'))
     settings["IMDB_BASE_URL"] = source_settings.get('imdb_base_url', addon.getSetting('imdb_base_url'))
     settings["TRAKT_BASE_URL"] = source_settings.get('trakt_base_url', addon.getSetting('trakt_base_url'))

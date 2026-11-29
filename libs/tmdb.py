@@ -440,17 +440,6 @@ def load_fanarttv_art(show_info):
     if source_settings["FANARTTV_CLIENTKEY"]:
         FANARTTV_PARAMS['client_key'] = source_settings["FANARTTV_CLIENTKEY"]
 
-    try:
-        if source_settings:
-            proxy = source_settings.get("IMAGE_PROXY_PREFIX")
-        else:
-            addon = xbmcaddon.Addon(id='metadata.tvshows.tmdb.cn.optimization')
-            proxy = addon.getSetting('image_proxy_prefix')
-        if not proxy:
-            proxy = 'https://wsrv.nl/?url='
-    except:
-        proxy = 'https://wsrv.nl/?url='
-
     tvdb_id = show_info.get('external_ids', {}).get('tvdb_id')
     if tvdb_id and source_settings["FANARTTV_ENABLE"]:
         fanarttv_url = get_fanart_url(source_settings).format(tvdb_id)
@@ -469,7 +458,6 @@ def load_fanarttv_art(show_info):
                 if lang is None or lang == source_settings["LANG_DETAILS"][0:2] or lang == 'en':
                     filepath = item.get('url')
                 if filepath:
-                    filepath = proxy + filepath
                     if tmdb_type.startswith('season'):
                         image_type = tmdb_type[6:]
                         for s in range(len(show_info.get('seasons', []))):

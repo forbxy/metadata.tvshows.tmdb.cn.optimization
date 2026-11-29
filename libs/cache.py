@@ -46,6 +46,8 @@ def _get_cache_directory():  # pylint: disable=missing-docstring
 
 
 CACHE_DIR = _get_cache_directory()  # type: Text
+# Earlier caches stored Fanart.tv URLs with the proxy already applied.
+CACHE_VERSION = 1
 
 
 def cache_show_info(show_info):
@@ -55,6 +57,7 @@ def cache_show_info(show_info):
     """
     file_name = str(show_info['id']) + '.pickle'
     cache = {
+        'version': CACHE_VERSION,
         'show_info': show_info
     }
     with open(os.path.join(CACHE_DIR, file_name), 'wb') as fo:
@@ -75,6 +78,8 @@ def load_show_info_from_cache(show_id):
             load_kwargs = {}
             load_kwargs['encoding'] = 'bytes'
             cache = pickle.load(fo, **load_kwargs)
+        if cache.get('version') != CACHE_VERSION:
+            return None
         return cache['show_info']
     except (IOError, pickle.PickleError) as exc:
         logger.debug('Cache message: {} {}'.format(type(exc), exc))

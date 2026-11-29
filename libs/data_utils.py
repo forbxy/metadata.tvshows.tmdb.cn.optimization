@@ -140,7 +140,8 @@ def _clean_plot(plot):
 def _set_cast(cast_info, vtag, crew_info=None):
     # type: (InfoType, ListItem, Optional[List]) -> ListItem
     """Save cast info to list item"""
-    imagerooturl, previewrooturl = settings.loadBaseUrls()
+    imagerooturl, _ = settings.loadBaseUrls()
+    proxy = settings.get_image_proxy_prefix()
     cast = []
     cast_names = set()
     for item in cast_info:
@@ -151,7 +152,7 @@ def _set_cast(cast_info, vtag, crew_info=None):
         }
         thumb = None
         if safe_get(item, 'profile_path') is not None:
-            thumb = imagerooturl + item['profile_path']
+            thumb = settings.proxy_image_url(imagerooturl + item['profile_path'], proxy)
         cast.append(Actor(actor['name'], actor['role'], actor['order'], thumb))
         cast_names.add(item['name'])
     # Append directors from crew to cast so their thumbnails get written to actor/art tables
@@ -159,7 +160,8 @@ def _set_cast(cast_info, vtag, crew_info=None):
         next_order = max((item.get('order', 0) for item in cast_info), default=-1) + 1
         for item in crew_info:
             if item.get('job') == 'Director' and item.get('name') and item['name'] not in cast_names and safe_get(item, 'profile_path') is not None:
-                cast.append(Actor(item['name'], 'Director', next_order, imagerooturl + item['profile_path']))
+                thumb = settings.proxy_image_url(imagerooturl + item['profile_path'], proxy)
+                cast.append(Actor(item['name'], 'Director', next_order, thumb))
                 cast_names.add(item['name'])
                 next_order += 1
     vtag.setCast(cast)
@@ -256,17 +258,18 @@ def _get_names(item_list):
 def get_image_urls(image):
     # type: (Dict) -> Tuple[Text, Text]
     """Get image URLs from image information"""
-    imagerooturl, previewrooturl = settings.loadBaseUrls()
     if image.get('file_path', '').endswith('.svg'):
         return None, None
+    path = image['file_path']
+    proxy = settings.get_image_proxy_prefix()
     if image.get('type') == 'fanarttv':
-        theurl = image['file_path']
-        previewurl = theurl.replace(
-            '.fanart.tv/fanart/', '.fanart.tv/preview/')
+        theurl = path
+        previewurl = path.replace('.fanart.tv/fanart/', '.fanart.tv/preview/')
     else:
-        theurl = imagerooturl + image['file_path']
-        previewurl = previewrooturl + image['file_path']
-    return theurl, previewurl
+        imagerooturl, previewrooturl = settings.loadBaseUrls()
+        theurl = imagerooturl + path
+        previewurl = previewrooturl + path
+    return settings.proxy_image_url(theurl, proxy), settings.proxy_image_url(previewurl, proxy)
 
 
 def set_show_artwork(show_info, list_item):
@@ -282,7 +285,7 @@ def set_show_artwork(show_info, list_item):
                     vtag.addAvailableArtwork(
                         theurl, arttype="landscape", preview=previewurl)
                 elif theurl:
-                    fanart_list.append({'image': theurl})
+                    fanart_list.append({'image': theurl, 'preview': previewurl})
             if fanart_list:
                 list_item.setAvailableFanart(fanart_list)
         else:
@@ -303,7 +306,6 @@ def set_show_artwork(show_info, list_item):
 def add_main_show_info(list_item, show_info, full_info=True):
     # type: (ListItem, InfoType, bool) -> ListItem
     """Add main show info to a list item"""
-    imagerooturl, previewrooturl = settings.loadBaseUrls()
     vtag = list_item.getVideoInfoTag()
     original_name = show_info.get('original_name')
     if SOURCE_SETTINGS["KEEPTITLE"] and original_name:
@@ -482,11 +484,10 @@ def add_main_show_info(list_item, show_info, full_info=True):
         _set_rating(show_info, vtag)
     else:
         image = show_info.get('poster_path', '')
-        if image and not image.endswith('.svg'):
-            theurl = imagerooturl + image
-            previewurl = previewrooturl + image
-            vtag.addAvailableArtwork(
-                theurl, arttype='poster', preview=previewurl)
+        if image:
+            theurl, previewurl = get_image_urls({'file_path': image})
+            if theurl:
+                vtag.addAvailableArtwork(theurl, arttype='poster', preview=previewurl)
     logger.debug('adding tv show information for %s to list item' % showname)
     return list_item
 

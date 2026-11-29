@@ -216,3 +216,15 @@ msgstr "将片名拼音首字母写入数据库排序名字段"
 msgctxt "#30022"
 msgid "Write Pinyin Initials to OriginalTitle"
 msgstr "将片名拼音首字母写入数据库原始片名字段"
+
+msgctxt "#32026"
+msgid "Manual input"
+msgstr "手动输入"
+
+msgctxt "#32027"
+msgid "Custom image proxy prefix"
+msgstr "自定义图片代理前缀"
+
+msgctxt "#32028"
+msgid "Enter the proxy prefix to prepend to the original image URL."
+msgstr "填写放在原图 URL 前面的代理地址前缀。"
